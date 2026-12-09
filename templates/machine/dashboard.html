@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+  <div><h1 class="h3 mb-1">Identity assurance overview</h1><p class="muted mb-0">Synthetic records · Local development</p></div>
+  <a class="btn btn-primary" href="{% url 'identity_create' %}">+ New synthetic identity</a>
+</div>
+<div class="alert alert-warning"><strong>Prototype mode:</strong> no government records are connected. Face, fingerprint and fallback results are simulated.</div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="card p-3"><div class="muted small">Synthetic identities</div><div class="display-6">{{ identity_count }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card p-3"><div class="muted small">Open duplicate candidates</div><div class="display-6">{{ candidate_count }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card p-3"><div class="muted small">Verification sessions</div><div class="display-6">{{ verification_count }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card p-3"><div class="muted small">Unresolved cases</div><div class="display-6">{{ open_case_count }}</div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card p-4 h-100"><h2 class="h5">Duplicate detection</h2><p class="muted">Compare synthetic records and explain why a candidate pair was flagged.</p><a class="btn btn-outline-primary align-self-start" href="{% url 'duplicate_scan' %}">Run duplicate scan</a></div></div>
+  <div class="col-lg-6"><div class="card p-4 h-100"><h2 class="h5">Verification simulator</h2><p class="muted">Demonstrate face, fingerprint and non-biometric fallback workflows with mock outcomes.</p><a class="btn btn-outline-primary align-self-start" href="{% url 'verification' %}">Start simulation</a></div></div>
+</div>
+<div class="card p-4 mt-3">
+  <h2 class="h5">Recent audit events</h2>
+  <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Resource</th></tr></thead><tbody>
+  {% for event in recent_audits %}<tr><td>{{ event.timestamp|date:"Y-m-d H:i:s" }}</td><td>{{ event.actor|default:"System" }}</td><td>{{ event.action }}</td><td>{{ event.resource_type }}</td></tr>{% empty %}<tr><td colspan="4" class="muted">No events yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div><h1 class="h3">Duplicate candidates</h1><p class="muted">A flag is a lead for review, not a finding of fraud.</p></div>
+  <a class="btn btn-primary" href="{% url 'duplicate_scan' %}">Run scan</a>
+</div>
+<div class="card p-3"><div class="table-responsive"><table class="table">
+<thead><tr><th>Record A</th><th>Record B</th><th>Rules</th><th>Explanation</th><th>Status</th><th>Action</th></tr></thead><tbody>
+{% for c in candidates %}
+<tr>
+  <td>{{ c.identity_a.reference_code }} — {{ c.identity_a.given_name }} {{ c.identity_a.family_name }}</td>
+  <td>{{ c.identity_b.reference_code }} — {{ c.identity_b.given_name }} {{ c.identity_b.family_name }}</td>
+  <td>{% for rule in c.rule_codes %}<span class="pill me-1">{{ rule }}</span>{% endfor %}</td>
+  <td>{{ c.explanation }}</td><td>{{ c.get_review_status_display }}</td>
+  <td><a class="btn btn-sm btn-outline-primary" href="{% url 'duplicate_review' c.id %}">Review</a>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'case_create_from_candidate' c.id %}">Open case</a></td>
+</tr>
+{% empty %}<tr><td colspan="6">No candidates yet. Run a scan to compare the demo data.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

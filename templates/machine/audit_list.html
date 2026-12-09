@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3">Audit events</h1><p class="muted">Application-level audit trail for the local prototype.</p>
+<div class="card p-3"><div class="table-responsive"><table class="table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Resource</th><th>Purpose</th><th>Details</th></tr></thead><tbody>
+{% for e in events %}<tr><td>{{ e.timestamp|date:"Y-m-d H:i:s" }}</td><td>{{ e.actor|default:"System" }}</td><td>{{ e.action }}</td><td>{{ e.resource_type }} {{ e.resource_id|truncatechars:18 }}</td><td>{{ e.purpose_code }}</td><td><code>{{ e.details }}</code></td></tr>{% empty %}<tr><td colspan="6">No audit events yet.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

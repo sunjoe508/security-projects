@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Personnel dashboard · Project MACHINE{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4"><div><h1 class="h3 mb-1">Personnel & attendance</h1><p class="muted mb-0">Today · {{ request.user.get_username }} · Africa/Nairobi</p></div><div class="d-flex gap-2"><a class="btn btn-outline-primary" href="{% url 'personnel_employee_list' %}">Employee directory</a><a class="btn btn-primary" href="{% url 'personnel_employee_create' %}">Register employee</a></div></div>
+<div class="row g-3 mb-4">
+<div class="col-6 col-lg"><div class="card p-3 h-100"><div class="muted small">Total employees</div><div class="display-6">{{ total_employees }}</div></div></div>
+<div class="col-6 col-lg"><div class="card p-3 h-100"><div class="muted small">Present today</div><div class="display-6">{{ present_today }}</div></div></div>
+<div class="col-6 col-lg"><div class="card p-3 h-100"><div class="muted small">Absent today</div><div class="display-6">{{ absent_today }}</div></div></div>
+<div class="col-6 col-lg"><div class="card p-3 h-100"><div class="muted small">Currently clocked in</div><div class="display-6">{{ clocked_in }}</div></div></div>
+<div class="col-6 col-lg"><div class="card p-3 h-100"><div class="muted small">Late arrivals</div><div class="display-6">{{ late_today }}</div></div></div>
+<div class="col-6 col-lg"><div class="card p-3 h-100"><div class="muted small">Attendance rate</div><div class="display-6">{{ attendance_percent }}%</div></div></div>
+</div>
+<div class="row g-3">
+<div class="col-lg-7"><div class="card p-4 h-100"><div class="d-flex justify-content-between"><h2 class="h5">Attendance trend · 7 days</h2><a href="{% url 'personnel_attendance_report' %}">Reports</a></div>{% for day in trend %}<div class="d-flex align-items-center gap-3 my-2"><span class="small text-nowrap" style="width:100px">{{ day.date|date:"D, d M" }}</span><div class="progress flex-grow-1" role="progressbar" aria-label="Attendance count"><div class="progress-bar bg-primary" style="width:{{ day.width }}%"></div></div><span class="small" style="width:24px">{{ day.count }}</span></div>{% endfor %}</div></div>
+<div class="col-lg-5"><div class="card p-4 h-100"><h2 class="h5">Recent clock-ins</h2>{% for record in recent_clockins %}<div class="d-flex align-items-center gap-2 py-2 border-bottom"><img class="avatar-sm" src="{% if record.employee.photo %}{% url 'personnel_employee_photo' record.employee.id %}{% else %}{% static 'personnel/default-avatar.svg' %}{% endif %}" alt=""><div class="flex-grow-1"><strong>{{ record.employee.full_name }}</strong><div class="small muted">{{ record.employee.department }}</div></div><span class="pill">{{ record.clock_in|date:"H:i" }}</span></div>{% empty %}<p class="muted">No attendance recorded yet today.</p>{% endfor %}</div></div>
+<div class="col-12"><div class="card p-4"><h2 class="h5">Recently registered</h2><div class="d-flex flex-wrap gap-3">{% for employee in recent_employees %}<a class="employee-chip" href="{% url 'personnel_employee_detail' employee.id %}"><img class="avatar-sm" src="{% if employee.photo %}{% url 'personnel_employee_photo' employee.id %}{% else %}{% static 'personnel/default-avatar.svg' %}{% endif %}" alt=""><span><strong>{{ employee.full_name }}</strong><small class="d-block muted">{{ employee.employee_number }} · {{ employee.department }}</small></span></a>{% empty %}<p class="muted">No employees registered yet. Add the first employee to get started.</p>{% endfor %}</div></div></div>
+</div>
+{% endblock %}

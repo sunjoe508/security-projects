@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-7"><div class="card p-4"><h1 class="h3">Run duplicate scan?</h1><p>This compares fictional records and creates candidate pairs when defined rules match. It does not confirm fraud.</p><form method="post">{% csrf_token %}<button class="btn btn-primary">Run scan</button> <a class="btn btn-outline-secondary" href="{% url 'duplicate_list' %}">Cancel</a></form></div></div></div>
+{% endblock %}
