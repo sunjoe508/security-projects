@@ -73,3 +73,7 @@ storage. Follow [the deployment guide](docs/DEPLOYMENT.md) to provision the onli
 
 Before real employee data is entered, the client should approve account security, access
 permissions, MFA, retention, recovery, and applicable privacy requirements.
+
+The security review and data-flow diagram are in [the threat model](docs/THREAT_MODEL.md).
+Report vulnerabilities privately under the process in [SECURITY.md](SECURITY.md); never
+post exposed employee data or exploit details in a public issue.

@@ -4,6 +4,7 @@ databases:
     user: for_sec
     region: frankfurt
     plan: 0.5c-1g
+    ipAllowList: [] # Block public database connections; the app uses Render's internal URL.
 
 services:
   - type: web

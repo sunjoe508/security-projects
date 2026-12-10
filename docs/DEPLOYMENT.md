@@ -22,6 +22,9 @@ object-storage service before adding instances.
    `sunjoe508/security-projects`.
 2. Review the services and database defined in `render.yaml`, including their
    current cost, region, storage size, and backup policies. Apply the blueprint.
+   The PostgreSQL allowlist is empty, which blocks public database connections;
+   the web service uses Render's internal database URL. Verify the database's
+   Networking/Access Control page shows no external IP ranges after applying.
 3. Wait for the deploy and `/health/` check to succeed.
 4. Open the Render web service Shell and create the one administrator:
 
@@ -51,6 +54,20 @@ python manage.py shell -c "from django.contrib.auth import get_user_model; from 
 
 The blueprint's host values use `for-sec.onrender.com`. Render automatically
 adds the actual generated hostname to the Django host and CSRF allowlists.
+
+Before public deployment, verify the persistent disk is attached only to the web
+service, private media is not exposed as a static or public URL, and the database
+has no public IP allowlist entries. Confirm the security-reporting process in
+[`SECURITY.md`](../SECURITY.md) works and that the organization has named incident
+and data-protection contacts. Require MFA on the GitHub and Render operator accounts,
+limit who can change deployment and database settings, and review infrastructure
+changes before applying them.
+
+Run `python manage.py check --deploy` with production environment values. The two
+HSTS warnings about subdomains and browser preload remain opt-in: enable them only
+after confirming every covered hostname supports HTTPS and the domain owner approves
+preload. A clean check does not replace verifying Render's database and disk access
+controls in its dashboard.
 
 ## Production security configuration
 
