@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Attendance reports · Project MACHINE{% endblock %}
+{% block title %}Attendance reports · FOR-SEC{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3"><div><h1 class="h3">Attendance reports</h1><p class="muted">Daily, weekly, monthly, employee, departmental, and late arrival reports.</p></div></div>
 <div class="d-flex flex-wrap gap-2 mb-3"><a class="btn btn-sm btn-outline-secondary" href="?start={{ today|date:'Y-m-d' }}&end={{ today|date:'Y-m-d' }}">Today</a><a class="btn btn-sm btn-outline-secondary" href="?start={{ week_start|date:'Y-m-d' }}&end={{ today|date:'Y-m-d' }}">This week</a><a class="btn btn-sm btn-outline-secondary" href="?start={{ month_start|date:'Y-m-d' }}&end={{ today|date:'Y-m-d' }}">This month</a></div>

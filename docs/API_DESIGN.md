@@ -1,4 +1,4 @@
-# Project MACHINE API design (planned)
+# FOR-SEC API design (planned)
 
 Prefix: `/api/v1/`
 

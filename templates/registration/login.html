@@ -1,17 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Sign in · Project MACHINE{% endblock %}
+{% block title %}Sign in · FOR-SEC{% endblock %}
 {% block content %}
 <div class="row justify-content-center mt-5">
   <div class="col-md-5 col-lg-4">
     <div class="card p-4">
-      <h1 class="h4 mb-1">Officer sign-in</h1>
-      <p class="muted small mb-4">Local development environment</p>
+      <h1 class="h4 mb-1">FOR-SEC secure sign-in</h1>
+      <p class="muted small mb-4">Authorized personnel only. Contact your system administrator for account access.</p>
       <form method="post">
         {% csrf_token %}
         {{ form.as_p }}
         <button class="btn btn-primary w-100" type="submit">Sign in</button>
       </form>
-      <p class="small muted mt-3 mb-0">Use the local superuser account you create during setup.</p>
     </div>
   </div>
 </div>

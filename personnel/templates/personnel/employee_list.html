@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Employee directory · Project MACHINE{% endblock %}
+{% block title %}Employee directory · FOR-SEC{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3"><div><h1 class="h3">Employee directory</h1><p class="muted">Personnel profiles and employment details.</p></div><a class="btn btn-primary" href="{% url 'personnel_employee_create' %}">Register employee</a></div>
 <form method="get" class="card p-3 mb-3"><div class="row g-2"><div class="col-md"><input class="form-control" name="q" value="{{ query }}" placeholder="Search employee, ID, department"></div><div class="col-md-3"><select class="form-select" name="status"><option value="">All employment statuses</option><option value="active" {% if status == 'active' %}selected{% endif %}>Active</option><option value="leave" {% if status == 'leave' %}selected{% endif %}>On leave</option><option value="terminated" {% if status == 'terminated' %}selected{% endif %}>Terminated</option></select></div><div class="col-auto"><button class="btn btn-outline-primary">Search</button></div></div></form>

@@ -9,7 +9,7 @@ from machine.backups import _readonly_connection, restore_sqlite_file
 
 
 class Command(BaseCommand):
-    help = "Restore a verified Project MACHINE SQLite backup (requires the app to be stopped and explicit confirmation)."
+    help = "Restore a verified FOR-SEC SQLite backup (requires the app to be stopped and explicit confirmation)."
 
     def add_arguments(self, parser):
         parser.add_argument("backup_file", help="Path to a SQLite backup made from this application.")
@@ -42,7 +42,7 @@ class Command(BaseCommand):
                     "SELECT name FROM sqlite_master WHERE type='table'"
                 )}
                 if "django_migrations" not in tables or "machine_identityrecord" not in tables or "machine_auditevent" not in tables:
-                    raise CommandError("This is not a recognized Project MACHINE database backup.")
+                    raise CommandError("This is not a recognized FOR-SEC database backup.")
                 migration_rows = set(source_db.execute("SELECT app, name FROM django_migrations").fetchall())
                 if ("machine", "0001_initial") not in migration_rows:
                     raise CommandError("The backup does not contain the required MACHINE schema migration.")

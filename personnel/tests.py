@@ -8,6 +8,7 @@ from datetime import datetime, time
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
@@ -30,6 +31,7 @@ class PersonnelWorkflowTests(TestCase):
         self.addCleanup(shutil.rmtree, self.media_dir, ignore_errors=True)
         User = get_user_model()
         self.admin = User.objects.create_user(username="hr-admin", password="TestPass-2026!", is_staff=True)
+        self.admin.groups.add(Group.objects.get(name="Administrator"))
         self.employee_user = User.objects.create_user(username="employee-one", password="TestPass-2026!")
         self.other_user = User.objects.create_user(username="employee-two", password="TestPass-2026!")
         self.employee = EmployeeProfile.objects.create(
@@ -56,6 +58,18 @@ class PersonnelWorkflowTests(TestCase):
             response = self.client.get(reverse(url_name))
             self.assertEqual(response.status_code, 200, url_name)
         self.assertContains(self.client.get(reverse("personnel_dashboard")), "2")
+
+    def test_staff_flag_alone_does_not_grant_personnel_access(self):
+        staff_user = get_user_model().objects.create_user(
+            username="unassigned-staff", password="TestPass-2026!", is_staff=True
+        )
+        self.client.force_login(staff_user)
+        self.assertEqual(
+            self.client.get(reverse("personnel_employee_list")).status_code, 403
+        )
+        self.assertEqual(
+            self.client.get(reverse("personnel_import_list")).status_code, 403
+        )
 
     @override_settings(PERSONNEL_WORK_START="09:00", PERSONNEL_LATE_GRACE_MINUTES=10)
     def test_dashboard_does_not_count_absences_before_lateness_cutoff(self):

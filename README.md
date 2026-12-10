@@ -1,12 +1,14 @@
-# Project MACHINE — Identity Assurance and Personnel
+# FOR-SEC — Identity Assurance and Personnel
 
-A local-first Django application for synthetic identity record quality checks, duplicate
-candidate review, simulated verification, personnel records, employee attendance, reports,
-and audit events. Keep using synthetic identity data in the identity assurance module.
+A Django application for personnel records, employee attendance, reports, and audit events,
+with a separate identity assurance simulator for synthetic records only. The app is configured
+for deployment through the Render blueprint in this GitHub repository.
 
 ## Scope and safety
 
-- Do not enter real national ID numbers, real personal records, photos, or fingerprints.
+- Keep national ID numbers and biometric data out of the identity assurance simulator.
+- Use employee records and photos only after the client approves its privacy, security, and
+  retention requirements for the deployed environment.
 - Face and fingerprint checks are simulated; they do not perform biometric matching.
 - No connection to government systems is included.
 - Do not expose the Django development server to the public internet.
@@ -47,8 +49,9 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 ## Personnel and attendance
 
-Sign in as a Django staff user to open **Personnel**. Register employees, optionally link
-each employee to a normal Django user account, and upload a JPG, PNG, or WebP portrait.
+Sign in as a Super Administrator or a user assigned to the **Administrator** or
+**HR Officer** group to open **Personnel**. Register employees, optionally link each
+employee to a normal Django user account, and upload a JPG, PNG, or WebP portrait.
 Images are checked, resized to at most 512 by 512 pixels, optimized, stored under the
 private `private_media` directory, and served only to the employee and authorized staff.
 
@@ -63,10 +66,11 @@ $env:PERSONNEL_LATE_GRACE_MINUTES = "10"
 $env:PERSONNEL_MIN_HALF_DAY_MINUTES = "240"
 ```
 
-Staff and HR Officers can manage employee records and attendance. HR Officers need to be
-assigned to the **HR Officer** Django group; the **Administrator** group or Django staff
-flag gives administrative access. Database imports and backups are restricted to
-Administrators and Super Administrators. A Super Administrator is a Django superuser.
+HR Officers can manage employee records and attendance after being assigned to the
+**HR Officer** Django group. The **Administrator** group grants administrative personnel
+access; database imports are restricted to Administrators and Super Administrators. A
+Super Administrator is a Django superuser. A generic Django staff flag alone does not
+grant access to personnel records.
 Groups are created by the personnel migration. Create employee user accounts in Django
 Admin with staff access disabled, then link the user to the employee profile.
 
@@ -87,7 +91,8 @@ read-only and only a recognizable employee table is read. SQL scripts and legacy
 not accepted; arbitrary SQL execution and full database restoration are too risky for the
 web import workflow. A ZIP is read in place; its paths are never extracted.
 
-Administrators can create and download a consistent SQLite backup from the import page.
+In local SQLite development, Administrators can create and download a consistent database
+backup from the import page. The PostgreSQL deployment uses managed hosting backups instead.
 Before a non-empty SQLite database is migrated with `manage.py migrate`, the app also
 creates a private backup under `private_backups`. Backups and uploaded files are excluded
 from version control. Restore is not exposed in the web UI. To restore from the command
@@ -100,27 +105,25 @@ python manage.py restore_sqlite_backup .\private_backups\machine-YYYYMMDDTHHMMSS
 python manage.py migrate
 ```
 
-The command only accepts a recognized Project MACHINE SQLite database and writes a
+The command only accepts a recognized FOR-SEC SQLite database and writes a
 `DATABASE_RESTORED` audit event after recovery. Do not run it while the application is
 serving requests.
 
-Install the added image and spreadsheet libraries with `pip install -r requirements.txt`.
+Install the application and deployment dependencies with `pip install -r requirements.txt`.
 
-## Production configuration
+## Online deployment
 
-Production settings reject a missing or short `DJANGO_SECRET_KEY` and require
-`DJANGO_ALLOWED_HOSTS`. HTTPS redirects, secure session and CSRF cookies, and
-one-year HSTS are enabled by default when `DJANGO_DEBUG=False`. See
-[the deployment guide](docs/DEPLOYMENT.md) before deploying. This project still
-uses SQLite and has not been prepared for real personnel or identity data.
+GitHub stores the source and Render Blueprint; GitHub Pages cannot run the Django
+backend. See [the FOR-SEC deployment guide](docs/DEPLOYMENT.md) to deploy the linked
+GitHub repository to Render with PostgreSQL and persistent private storage.
 
 ## Important limitations
 
-This remains a local development application, not a production HR or identity system. Before using real data, add and test:
-- PostgreSQL support and a deployment-specific migration and backup plan
+The deployment infrastructure is prepared, but the client should complete its production
+acceptance before entering real data. Remaining work includes:
 - agency-scoped permissions and a proper role model
 - monitoring, rate limits, MFA, and external audit log storage
 - a formal retention policy and privacy/security review
 - an approved biometric provider and lawful integration, if required
 
-SQLite is used to simplify local setup. PostgreSQL is recommended for later stages.
+SQLite is used for local development. The Render deployment uses managed PostgreSQL.

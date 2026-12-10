@@ -5,7 +5,7 @@ from machine.models import IdentityRecord, IdentityAttribute
 from machine.services import audit
 
 class Command(BaseCommand):
-    help = "Create fictional synthetic records for Project MACHINE demos."
+    help = "Create fictional synthetic records for FOR-SEC demos."
 
     def handle(self, *args, **options):
         # Names and references are fictional test data. Do not add real personal data.

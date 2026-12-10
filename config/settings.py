@@ -2,8 +2,10 @@ import os
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env", override=False)
 
 
 def env_bool(name, default):
@@ -27,9 +29,9 @@ if not SECRET_KEY:
         raise ImproperlyConfigured(
             "DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is false."
         )
-if not DEBUG and len(SECRET_KEY) < 50:
+if not DEBUG and len(SECRET_KEY) < 32:
     raise ImproperlyConfigured(
-        "DJANGO_SECRET_KEY must contain at least 50 characters in production."
+        "DJANGO_SECRET_KEY must contain at least 32 characters in production."
     )
 
 ALLOWED_HOSTS = [
@@ -37,10 +39,23 @@ ALLOWED_HOSTS = [
         "DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost" if DEBUG else ""
     ).split(",") if host.strip()
 ]
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
 if not DEBUG and not ALLOWED_HOSTS:
     raise ImproperlyConfigured(
         "Set DJANGO_ALLOWED_HOSTS to the production domain names."
     )
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip() for origin in os.environ.get(
+        "DJANGO_CSRF_TRUSTED_ORIGINS", ""
+    ).split(",") if origin.strip()
+]
+if RENDER_EXTERNAL_HOSTNAME:
+    render_origin = f"https://{RENDER_EXTERNAL_HOSTNAME}"
+    if render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(render_origin)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -82,12 +97,33 @@ TEMPLATES = [{
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+if DATABASE_URL:
+    import dj_database_url
+
+    DATABASES = {
+        "default": dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            conn_health_checks=True,
+            ssl_require=not DEBUG,
+        )
     }
-}
+elif not DEBUG:
+    raise ImproperlyConfigured(
+        "DATABASE_URL must point to the production PostgreSQL database."
+    )
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
+if not DEBUG and DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
+    raise ImproperlyConfigured(
+        "Production requires PostgreSQL; SQLite is supported for local development only."
+    )
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -102,9 +138,26 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "private_media"
-DATABASE_BACKUP_DIR = BASE_DIR / "private_backups"
+
+
+def env_path(name, default):
+    value = os.environ.get(name)
+    path = Path(value).expanduser() if value else default
+    return path if path.is_absolute() else BASE_DIR / path
+
+
+MEDIA_ROOT = env_path("DJANGO_MEDIA_ROOT", BASE_DIR / "private_media")
+DATABASE_BACKUP_DIR = env_path("DJANGO_BACKUP_DIR", BASE_DIR / "private_backups")
+if not DEBUG and not os.environ.get("DJANGO_MEDIA_ROOT"):
+    raise ImproperlyConfigured(
+        "DJANGO_MEDIA_ROOT must point to durable private file storage in production."
+    )
+if not DEBUG and (MEDIA_ROOT == BASE_DIR or BASE_DIR in MEDIA_ROOT.parents):
+    raise ImproperlyConfigured(
+        "DJANGO_MEDIA_ROOT must be outside the application directory on durable private storage."
+    )
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 PERSONNEL_WORK_START = os.environ.get("PERSONNEL_WORK_START", "09:00")
@@ -135,3 +188,14 @@ SECURE_HSTS_PRELOAD = env_bool("DJANGO_SECURE_HSTS_PRELOAD", False)
 # forwarded-proto header and sets it based on the actual client connection.
 if env_bool("DJANGO_BEHIND_HTTPS_PROXY", False):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+if not DEBUG:
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    STORAGES = {
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }

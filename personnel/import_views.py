@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connections, transaction
 from django.http import FileResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -21,7 +21,7 @@ def database_admin(view):
     @login_required
     @wraps(view)
     def wrapped(request, *args, **kwargs):
-        allowed = request.user.is_superuser or request.user.is_staff or request.user.groups.filter(
+        allowed = request.user.is_superuser or request.user.groups.filter(
             name__in=["Administrator", "Super Administrator"]
         ).exists()
         if not allowed:
@@ -35,6 +35,14 @@ def database_backup(request):
     if request.method != "POST":
         return HttpResponseForbidden("Database backups require a POST request.")
     audit(request.user, "DATABASE_BACKUP_REQUESTED", "Database")
+    if connections["default"].vendor != "sqlite":
+        audit(request.user, "DATABASE_BACKUP_UNSUPPORTED", "Database")
+        messages.warning(
+            request,
+            "This deployment uses PostgreSQL. Create and restore database backups "
+            "through the hosting provider's managed database tools.",
+        )
+        return redirect("personnel_import_list")
     try:
         backup_path = create_database_backup()
     except (OSError, RuntimeError) as exc:
@@ -75,7 +83,11 @@ def import_list(request):
     else:
         form = EmployeeImportUploadForm()
     batches = EmployeeImportBatch.objects.select_related("uploaded_by")[:50]
-    return render(request, "personnel/import_list.html", {"form": form, "batches": batches})
+    return render(request, "personnel/import_list.html", {
+        "form": form,
+        "batches": batches,
+        "sqlite_database": connections["default"].vendor == "sqlite",
+    })
 
 
 def _batch_rows(batch):

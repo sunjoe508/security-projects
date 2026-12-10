@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load personnel_tags %}
-{% block title %}Import preview · Project MACHINE{% endblock %}
+{% block title %}Import preview · FOR-SEC{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3"><div><h1 class="h3">Employee import preview</h1><p class="muted">{{ batch.original_name }} · Uploaded {{ batch.created_at|date:'Y-m-d H:i' }}{% if batch.source_table %} · Detected employee table: {{ batch.source_table }}{% endif %}</p></div><a class="btn btn-outline-secondary" href="{% url 'personnel_import_list' %}">Import history</a></div>
 {% if batch.state == 'analyzed' or batch.state == 'previewed' %}<form method="post" action="{% url 'personnel_import_cancel' batch.id %}" class="mb-3" onsubmit="return confirm('Cancel this staged import and remove its uploaded file?');">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Cancel import and remove file</button></form>{% endif %}

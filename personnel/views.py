@@ -23,7 +23,7 @@ def personnel_admin(view):
     @login_required
     @wraps(view)
     def wrapped(request, *args, **kwargs):
-        if not (request.user.is_superuser or request.user.is_staff or request.user.groups.filter(
+        if not (request.user.is_superuser or request.user.groups.filter(
             name__in=["Administrator", "HR Officer", "Super Administrator"]
         ).exists()):
             return HttpResponseForbidden("You do not have permission to manage personnel.")
@@ -40,7 +40,7 @@ def get_employee(request):
 
 def can_view_employee(request, employee):
     return (
-        request.user.is_superuser or request.user.is_staff
+        request.user.is_superuser
         or request.user.groups.filter(name__in=["Administrator", "HR Officer", "Super Administrator"]).exists()
         or employee.user_id == request.user.id
     )
