@@ -1,7 +1,0 @@
-{% extends "base.html" %}
-{% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3"><div><h1 class="h3">Verification sessions</h1><p class="muted">All results below are simulated.</p></div><a class="btn btn-primary" href="{% url 'verification' %}">New simulation</a></div>
-<div class="card p-3"><div class="table-responsive"><table class="table"><thead><tr><th>Created</th><th>Identity</th><th>Method</th><th>Result</th><th>Provider</th><th>Officer</th></tr></thead><tbody>
-{% for s in sessions %}<tr><td>{{ s.created_at|date:"Y-m-d H:i" }}</td><td>{{ s.identity.reference_code }}</td><td>{{ s.get_method_display }}</td><td>{{ s.get_result_display }}</td><td>{{ s.provider_mode }}</td><td>{{ s.created_by }}</td></tr>{% empty %}<tr><td colspan="6">No simulations yet.</td></tr>{% endfor %}
-</tbody></table></div></div>
-{% endblock %}

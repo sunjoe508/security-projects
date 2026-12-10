@@ -8,7 +8,7 @@ from datetime import datetime, time
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
@@ -30,8 +30,9 @@ class PersonnelWorkflowTests(TestCase):
         self.addCleanup(self.media_override.disable)
         self.addCleanup(shutil.rmtree, self.media_dir, ignore_errors=True)
         User = get_user_model()
-        self.admin = User.objects.create_user(username="hr-admin", password="TestPass-2026!", is_staff=True)
-        self.admin.groups.add(Group.objects.get(name="Administrator"))
+        self.admin = User.objects.create_superuser(
+            username="admin", password="TestPass-2026!", email="admin@example.test"
+        )
         self.employee_user = User.objects.create_user(username="employee-one", password="TestPass-2026!")
         self.other_user = User.objects.create_user(username="employee-two", password="TestPass-2026!")
         self.employee = EmployeeProfile.objects.create(
@@ -70,6 +71,29 @@ class PersonnelWorkflowTests(TestCase):
         self.assertEqual(
             self.client.get(reverse("personnel_import_list")).status_code, 403
         )
+        self.assertEqual(self.client.get("/admin/").status_code, 302)
+
+    def test_only_one_superuser_can_exist(self):
+        with self.assertRaises(ValidationError):
+            get_user_model().objects.create_superuser(
+                username="second-admin", password="TestPass-2026!",
+                email="second@example.test",
+            )
+
+    def test_login_landing_is_separated_by_account_type(self):
+        self.assertRedirects(
+            self.client.get(reverse("portal_home")),
+            reverse("personnel_dashboard"),
+        )
+        self.client.force_login(self.employee_user)
+        self.assertRedirects(
+            self.client.get(reverse("portal_home")),
+            reverse("personnel_my_attendance"),
+        )
+
+    def test_identity_simulation_routes_are_removed(self):
+        for path in ("/identities/", "/verification/", "/duplicates/", "/cases/"):
+            self.assertEqual(self.client.get(path).status_code, 404)
 
     @override_settings(PERSONNEL_WORK_START="09:00", PERSONNEL_LATE_GRACE_MINUTES=10)
     def test_dashboard_does_not_count_absences_before_lateness_cutoff(self):
@@ -336,7 +360,6 @@ class PersonnelWorkflowTests(TestCase):
         self.assertTrue(EmployeeProfile.objects.filter(employee_number="EMP-ZIP").exists())
 
     def test_sqlite_file_import_reads_employee_table_without_replacing_database(self):
-        from machine.models import IdentityRecord
         from pathlib import Path
         source_path = Path(self.media_dir) / "employees.sqlite3"
         database = sqlite3.connect(source_path)
@@ -345,7 +368,7 @@ class PersonnelWorkflowTests(TestCase):
         database.commit()
         database.close()
         source_bytes = source_path.read_bytes()
-        identity_count = IdentityRecord.objects.count()
+        existing_employee_count = EmployeeProfile.objects.count()
         response = self.client.post(reverse("personnel_import_list"), {
             "source_file": SimpleUploadedFile("employees.sqlite3", source_bytes, content_type="application/octet-stream")
         })
@@ -357,7 +380,7 @@ class PersonnelWorkflowTests(TestCase):
         response = self.client.post(reverse("personnel_import_commit", args=[batch.id]), {"duplicate_mode": "skip"})
         self.assertEqual(response.status_code, 302)
         self.assertTrue(EmployeeProfile.objects.filter(employee_number="EMP-DB").exists())
-        self.assertEqual(IdentityRecord.objects.count(), identity_count)
+        self.assertEqual(EmployeeProfile.objects.count(), existing_employee_count + 1)
 
     def test_unsupported_import_extension_is_rejected(self):
         response = self.client.post(reverse("personnel_import_list"), {
@@ -385,12 +408,11 @@ class PersonnelWorkflowTests(TestCase):
         self.client.force_login(self.employee_user)
         self.assertEqual(self.client.get(reverse("personnel_import_list")).status_code, 403)
 
-    def test_hr_officer_can_manage_people_but_not_database_imports(self):
-        from django.contrib.auth.models import Group
-        self.employee_user.groups.add(Group.objects.get(name="HR Officer"))
+    def test_employee_cannot_open_administrator_pages(self):
         self.client.force_login(self.employee_user)
-        self.assertEqual(self.client.get(reverse("personnel_employee_list")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("personnel_dashboard")).status_code, 403)
         self.assertEqual(self.client.get(reverse("personnel_import_list")).status_code, 403)
+        self.assertEqual(self.client.get("/admin/").status_code, 302)
 
     def test_database_backup_is_valid_sqlite_and_admin_download_is_audited(self):
         from pathlib import Path

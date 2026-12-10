@@ -23,15 +23,15 @@ object-storage service before adding instances.
 2. Review the services and database defined in `render.yaml`, including their
    current cost, region, storage size, and backup policies. Apply the blueprint.
 3. Wait for the deploy and `/health/` check to succeed.
-4. Open the Render web service Shell and create the first administrator:
+4. Open the Render web service Shell and create the one administrator:
 
    ```sh
-   python manage.py createsuperuser
+   python manage.py create_forsec_admin
    ```
 
-5. Sign in, create individual user accounts, and link each account to an employee
-   profile. The deployment does not run `seed_demo`; demo identities are not
-   inserted into the client's database.
+   The command prints a randomly generated initial password once. Store it securely.
+5. Sign in, create individual employee accounts, keep their staff access disabled, and link
+   each account to an employee profile. No sample or simulated data is inserted.
 6. If a custom domain is used, add it to both `DJANGO_ALLOWED_HOSTS` and
    `DJANGO_CSRF_TRUSTED_ORIGINS` in the service environment, then configure its
    DNS and TLS in Render.
@@ -57,9 +57,8 @@ tools. The application's downloadable full-database backup is SQLite-only.
 
 This deployment setup is a production hosting baseline, not a completed privacy,
 security, or operational approval. Before entering real employee data, the client
-must review role assignments, account provisioning and offboarding, MFA, password
+must review the single administrator account, employee account provisioning and offboarding, MFA, password
 recovery, retention and deletion, incident handling, audit access, data residency,
-database and file recovery, and applicable privacy requirements. The identity
-assurance module remains a simulator and must only use synthetic identity data.
+database and file recovery, and applicable privacy requirements.
 Run Django's deployment checks and the project's existing application tests in
 the release environment before opening access to users.

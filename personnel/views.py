@@ -23,9 +23,7 @@ def personnel_admin(view):
     @login_required
     @wraps(view)
     def wrapped(request, *args, **kwargs):
-        if not (request.user.is_superuser or request.user.groups.filter(
-            name__in=["Administrator", "HR Officer", "Super Administrator"]
-        ).exists()):
+        if not request.user.is_superuser:
             return HttpResponseForbidden("You do not have permission to manage personnel.")
         return view(request, *args, **kwargs)
     return wrapped
@@ -41,9 +39,17 @@ def get_employee(request):
 def can_view_employee(request, employee):
     return (
         request.user.is_superuser
-        or request.user.groups.filter(name__in=["Administrator", "HR Officer", "Super Administrator"]).exists()
         or employee.user_id == request.user.id
     )
+
+
+@login_required
+def portal_home(request):
+    if request.user.is_superuser:
+        return redirect("personnel_dashboard")
+    if get_employee(request):
+        return redirect("personnel_my_attendance")
+    return HttpResponseForbidden("Your account is not linked to an employee profile.")
 
 
 def delete_stored_photo(storage, name):
@@ -191,7 +197,7 @@ def employee_photo(request, employee_id):
 def my_attendance(request):
     employee = get_employee(request)
     if employee is None:
-        if request.user.is_staff or request.user.is_superuser:
+        if request.user.is_superuser:
             return redirect("personnel_dashboard")
         return HttpResponseForbidden("Your account is not linked to an employee profile.")
     today = timezone.localdate()

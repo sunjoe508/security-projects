@@ -27,19 +27,14 @@
     <a class="navbar-brand brand-mark" href="{% if can_manage_personnel %}{% url 'personnel_dashboard' %}{% else %}{% url 'personnel_my_attendance' %}{% endif %}">FOR-SEC <span class="text-white">/ SECURITY &amp; PERSONNEL</span></a>
     {% if user.is_authenticated %}
     <div class="d-flex flex-wrap gap-2 align-items-center">
-      <a class="btn btn-sm btn-outline-light" href="{% url 'personnel_my_attendance' %}">My attendance</a>
       {% if can_manage_personnel %}
       <a class="btn btn-sm btn-outline-light" href="{% url 'personnel_dashboard' %}">Personnel</a>
       <a class="btn btn-sm btn-outline-light" href="{% url 'personnel_employee_list' %}">Directory</a>
       <a class="btn btn-sm btn-outline-light" href="{% url 'personnel_attendance_list' %}">Attendance</a>
       <a class="btn btn-sm btn-outline-light" href="{% url 'personnel_attendance_report' %}">Reports</a>
       {% if can_import_personnel %}<a class="btn btn-sm btn-outline-light" href="{% url 'personnel_import_list' %}">Data imports</a>{% endif %}
-      <a class="btn btn-sm btn-outline-light" href="{% url 'identity_list' %}">Identities</a>
-      <a class="btn btn-sm btn-outline-light" href="{% url 'verification' %}">Simulate verification</a>
-      <a class="btn btn-sm btn-outline-light" href="{% url 'duplicate_list' %}">Duplicates</a>
-      <a class="btn btn-sm btn-outline-light" href="{% url 'verification_list' %}">Verifications</a>
-      <a class="btn btn-sm btn-outline-light" href="{% url 'case_list' %}">Cases</a>
-      <a class="btn btn-sm btn-outline-light" href="{% url 'audit_list' %}">Audit</a>
+      {% else %}
+      <a class="btn btn-sm btn-outline-light" href="{% url 'personnel_my_attendance' %}">My attendance</a>
       {% endif %}
       <form method="post" action="{% url 'logout' %}" class="m-0">
         {% csrf_token %}<button class="btn btn-sm btn-info" type="submit">Sign out</button>
@@ -55,7 +50,7 @@
     {% endfor %}
   {% endif %}
   {% block content %}{% endblock %}
-  <p class="text-center muted small mt-5">FOR-SEC | Identity demo records are synthetic | Verification results are simulated</p>
+  <p class="text-center muted small mt-5">FOR-SEC | Personnel and attendance management</p>
 </main>
 </body>
 </html>

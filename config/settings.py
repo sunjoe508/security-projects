@@ -58,7 +58,7 @@ if RENDER_EXTERNAL_HOSTNAME:
         CSRF_TRUSTED_ORIGINS.append(render_origin)
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "personnel.admin_config.ForSecAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -165,7 +165,7 @@ PERSONNEL_LATE_GRACE_MINUTES = int(os.environ.get("PERSONNEL_LATE_GRACE_MINUTES"
 PERSONNEL_MIN_HALF_DAY_MINUTES = int(os.environ.get("PERSONNEL_MIN_HALF_DAY_MINUTES", "240"))
 
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "personnel_my_attendance"
+LOGIN_REDIRECT_URL = "portal_home"
 LOGOUT_REDIRECT_URL = "login"
 
 # Safe local defaults. Review and configure these for production deployment.

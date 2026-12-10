@@ -41,11 +41,15 @@ class Command(BaseCommand):
                 tables = {row[0] for row in source_db.execute(
                     "SELECT name FROM sqlite_master WHERE type='table'"
                 )}
-                if "django_migrations" not in tables or "machine_identityrecord" not in tables or "machine_auditevent" not in tables:
+                required_tables = {
+                    "django_migrations", "personnel_employeeprofile",
+                    "personnel_attendancerecord", "machine_auditevent",
+                }
+                if not required_tables.issubset(tables):
                     raise CommandError("This is not a recognized FOR-SEC database backup.")
                 migration_rows = set(source_db.execute("SELECT app, name FROM django_migrations").fetchall())
-                if ("machine", "0001_initial") not in migration_rows:
-                    raise CommandError("The backup does not contain the required MACHINE schema migration.")
+                if ("machine", "0001_initial") not in migration_rows or ("personnel", "0001_initial") not in migration_rows:
+                    raise CommandError("The backup does not contain the required FOR-SEC migrations.")
             finally:
                 source_db.close()
         except OSError as exc:

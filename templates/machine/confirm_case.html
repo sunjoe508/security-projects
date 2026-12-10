@@ -1,4 +1,0 @@
-{% extends "base.html" %}
-{% block content %}
-<div class="row justify-content-center"><div class="col-md-7"><div class="card p-4"><h1 class="h3">Create review case</h1><p>Candidate: <strong>{{ candidate.identity_a.reference_code }}</strong> and <strong>{{ candidate.identity_b.reference_code }}</strong></p><p>{{ candidate.explanation }}</p><p class="muted">Creating a case does not confirm a duplicate or fraud.</p><form method="post">{% csrf_token %}<button class="btn btn-primary">Create case</button> <a class="btn btn-outline-secondary" href="{% url 'duplicate_list' %}">Cancel</a></form></div></div></div>
-{% endblock %}

@@ -21,9 +21,7 @@ def database_admin(view):
     @login_required
     @wraps(view)
     def wrapped(request, *args, **kwargs):
-        allowed = request.user.is_superuser or request.user.groups.filter(
-            name__in=["Administrator", "Super Administrator"]
-        ).exists()
+        allowed = request.user.is_superuser
         if not allowed:
             return HttpResponseForbidden("Database imports are restricted to administrators.")
         return view(request, *args, **kwargs)
