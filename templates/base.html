@@ -30,11 +30,13 @@
       {% if can_manage_personnel %}
       <a class="btn btn-sm btn-outline-light" href="{% url 'personnel_dashboard' %}">Personnel</a>
       <a class="btn btn-sm btn-outline-light" href="{% url 'personnel_employee_list' %}">Directory</a>
+      <a class="btn btn-sm btn-outline-light" href="{% url 'personnel_employee_passwords' %}">Employee passwords</a>
       <a class="btn btn-sm btn-outline-light" href="{% url 'personnel_attendance_list' %}">Attendance</a>
       <a class="btn btn-sm btn-outline-light" href="{% url 'personnel_attendance_report' %}">Reports</a>
       {% if can_import_personnel %}<a class="btn btn-sm btn-outline-light" href="{% url 'personnel_import_list' %}">Data imports</a>{% endif %}
       {% else %}
       <a class="btn btn-sm btn-outline-light" href="{% url 'personnel_my_attendance' %}">My attendance</a>
+      <a class="btn btn-sm btn-outline-light" href="{% url 'employee_password_change' %}">Change password</a>
       {% endif %}
       <form method="post" action="{% url 'logout' %}" class="m-0">
         {% csrf_token %}<button class="btn btn-sm btn-info" type="submit">Sign out</button>

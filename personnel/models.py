@@ -28,6 +28,7 @@ class EmployeeProfile(models.Model):
     ])
     email = models.EmailField(blank=True)
     employment_status = models.CharField(max_length=16, choices=EMPLOYMENT_STATUS, default="active")
+    must_change_password = models.BooleanField(default=False)
     date_employed = models.DateField()
     photo = models.ImageField(upload_to="personnel/photos/", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

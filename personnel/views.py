@@ -1,8 +1,11 @@
 import csv
+import secrets
 from datetime import date, datetime, timedelta
 from functools import wraps
 
 from django.contrib import messages
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
@@ -31,15 +34,16 @@ def personnel_admin(view):
 
 def get_employee(request):
     try:
-        return request.user.employee_profile
+        employee = request.user.employee_profile
     except EmployeeProfile.DoesNotExist:
         return None
+    return employee if employee.employment_status != "terminated" else None
 
 
 def can_view_employee(request, employee):
     return (
         request.user.is_superuser
-        or employee.user_id == request.user.id
+        or (employee.employment_status != "terminated" and employee.user_id == request.user.id)
     )
 
 
@@ -172,6 +176,58 @@ def employee_edit(request, employee_id):
     else:
         form = EmployeeProfileForm(instance=employee)
     return render(request, "personnel/employee_form.html", {"form": form, "title": f"Edit {employee.full_name}", "employee": employee})
+
+
+@personnel_admin
+def employee_passwords(request):
+    employees = EmployeeProfile.objects.filter(
+        employment_status="active", user__isnull=False, user__is_superuser=False,
+    ).select_related("user")
+    temporary_password = None
+    selected_employee = None
+    error = None
+    if request.method == "POST":
+        employee_id = request.POST.get("employee")
+        selected_employee = employees.filter(id=employee_id).first() if employee_id and employee_id.isdigit() else None
+        if selected_employee is None:
+            error = "Choose an employee account before generating a password."
+        else:
+            temporary_password = secrets.token_urlsafe(15)
+            with transaction.atomic():
+                selected_employee.user.set_password(temporary_password)
+                selected_employee.user.save(update_fields=["password"])
+                selected_employee.must_change_password = True
+                selected_employee.save(update_fields=["must_change_password", "updated_at"])
+                audit(request.user, "EMPLOYEE_PASSWORD_RESET", "EmployeeProfile", selected_employee.id,
+                      details={"employee_number": selected_employee.employee_number,
+                               "username": selected_employee.user.get_username()})
+    response = render(request, "personnel/employee_passwords.html", {
+        "employees": employees, "selected_employee": selected_employee,
+        "temporary_password": temporary_password, "error": error,
+    })
+    response["Cache-Control"] = "private, no-store, max-age=0"
+    response["Pragma"] = "no-cache"
+    response["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@login_required
+def employee_password_change(request):
+    if request.user.is_superuser:
+        return redirect("personnel_dashboard")
+    employee = get_employee(request)
+    if employee is None:
+        return HttpResponseForbidden("Your account is not linked to an employee profile.")
+    form = PasswordChangeForm(user=request.user, data=request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            user = form.save()
+            employee.must_change_password = False
+            employee.save(update_fields=["must_change_password", "updated_at"])
+        update_session_auth_hash(request, user)
+        messages.success(request, "Your password has been changed.")
+        return redirect("personnel_my_attendance")
+    return render(request, "registration/password_change_form.html", {"form": form})
 
 
 @login_required

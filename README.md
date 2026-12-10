@@ -30,6 +30,11 @@ The administrator command creates the single `admin` account and prints its rand
 generated initial password once. Save the password securely. The account is not seeded by
 a migration and no default password is stored in source control.
 
+On the administrator's first sign-in, enroll an authenticator app using the required
+TOTP setup, then generate and securely save one-time backup tokens from Account Security.
+Personnel pages and Django Admin stay blocked until both steps are complete. Employees
+continue to sign in with their password.
+
 Open http://127.0.0.1:8000/accounts/login/ . The administrator lands on the management
 dashboard. Linked employee accounts land on **My attendance**. The administrator creates
 employee user accounts in Django Admin with staff access disabled, then links each user to

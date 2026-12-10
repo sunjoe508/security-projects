@@ -2,6 +2,8 @@
 
 - The application has no identity verification, biometric capture, duplicate detection, or simulation features.
 - Personnel management requires the single administrator account. A Django staff flag alone grants no personnel or admin-console access.
-- Employees can view only their linked profile, photo, and attendance history.
-- Audit records are protected from edits through the Django admin UI, but this is not cryptographic tamper-proofing.
-- Before real data or deployment: add agency-scoped permissions, environment-managed secrets, production security settings, rate limits, MFA, external log storage, tested backups, security review, legal approval, DPIA and data-sharing agreements.
+- Employees can view only their linked profile, photo, and attendance history; terminated employees are denied employee-facing pages.
+- Authentication throttling, production HTTPS and cookie settings, private uploads, CSRF protection, and application-level audit records are configured. Audit records are not cryptographically tamper-proof.
+- Administrator TOTP enrollment is enforced before any personnel or Django admin access. Keep the generated backup tokens securely and document administrator recovery.
+- Do not enter real employee data until hosting backup and restore are verified, log export and incident response are agreed, and applicable privacy approvals are complete.
+- See [the threat model](THREAT_MODEL.md) for controls, residual risks, and security references.

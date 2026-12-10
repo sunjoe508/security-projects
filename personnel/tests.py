@@ -5,9 +5,14 @@ import shutil
 import tempfile
 import zipfile
 from datetime import datetime, time
+from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import check_password
+from django_otp.oath import TOTP
+from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
+from django_otp.plugins.otp_totp.models import TOTPDevice
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
@@ -45,6 +50,12 @@ class PersonnelWorkflowTests(TestCase):
         )
         self.client = Client()
         self.client.force_login(self.admin)
+        self.admin_otp = TOTPDevice.objects.create(user=self.admin, name="default", key="1" * 40, confirmed=True)
+        backup_device = StaticDevice.objects.create(user=self.admin, name="backup")
+        StaticToken.objects.create(device=backup_device, token=StaticToken.random_token())
+        session = self.client.session
+        session["otp_device_id"] = self.admin_otp.persistent_id
+        session.save()
 
     def make_png(self, name="portrait.png", color="navy"):
         output = io.BytesIO()
@@ -59,6 +70,111 @@ class PersonnelWorkflowTests(TestCase):
             response = self.client.get(reverse(url_name))
             self.assertEqual(response.status_code, 200, url_name)
         self.assertContains(self.client.get(reverse("personnel_dashboard")), "2")
+
+    def test_admin_can_issue_temporary_employee_password_once(self):
+        response = self.client.post(reverse("personnel_employee_passwords"), {"employee": self.employee.id})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertIsNotNone(response.context["temporary_password"])
+        password = response.context["temporary_password"]
+        self.employee_user.refresh_from_db()
+        self.employee.refresh_from_db()
+        self.assertTrue(check_password(password, self.employee_user.password))
+        self.assertTrue(self.employee.must_change_password)
+        event = AuditEvent.objects.get(action="EMPLOYEE_PASSWORD_RESET")
+        self.assertNotIn(password, str(event.details))
+
+    def test_temporary_employee_password_requires_change_before_app_access(self):
+        self.employee.must_change_password = True
+        self.employee.save(update_fields=["must_change_password"])
+        self.client.force_login(self.employee_user)
+        response = self.client.get(reverse("personnel_my_attendance"))
+        self.assertRedirects(response, reverse("employee_password_change"))
+        response = self.client.post(reverse("employee_password_change"), {
+            "old_password": "TestPass-2026!", "new_password1": "Replacement-Pass-2026!",
+            "new_password2": "Replacement-Pass-2026!",
+        })
+        self.assertRedirects(response, reverse("personnel_my_attendance"))
+        self.employee.refresh_from_db()
+        self.assertFalse(self.employee.must_change_password)
+
+    def test_employee_cannot_issue_another_employee_password(self):
+        self.client.force_login(self.employee_user)
+        self.assertEqual(self.client.get(reverse("personnel_employee_passwords")).status_code, 403)
+
+    def test_admin_password_only_session_must_reauthenticate_before_mfa_setup(self):
+        client = Client()
+        client.force_login(self.admin)
+        response = client.get(reverse("personnel_dashboard"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("two_factor:login"), response["Location"])
+        self.assertEqual(parse_qs(urlparse(response["Location"]).query)["next"], [reverse("two_factor:setup")])
+
+    def test_first_admin_totp_setup_page_uses_local_templates(self):
+        TOTPDevice.objects.filter(user=self.admin).delete()
+        client = Client()
+        client.force_login(self.admin)
+        response = client.get(reverse("two_factor:setup"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Two-Factor Authentication")
+        self.assertNotContains(response, "cdnjs.cloudflare.com")
+
+    def test_admin_must_generate_backup_tokens_before_personnel_access(self):
+        StaticDevice.objects.filter(user=self.admin).delete()
+        response = self.client.get(reverse("personnel_dashboard"))
+        self.assertRedirects(response, reverse("two_factor:backup_tokens"))
+        response = self.client.post(reverse("two_factor:backup_tokens"))
+        self.assertEqual(response.status_code, 302)
+        self.assertGreater(StaticToken.objects.filter(device__user=self.admin).count(), 0)
+        self.assertEqual(self.client.get(reverse("personnel_dashboard")).status_code, 200)
+
+    def test_employee_login_remains_password_based(self):
+        client = Client()
+        client.get(reverse("login"))
+        response = client.post(reverse("login"), {"auth-username": "employee-one",
+                                                   "auth-password": "TestPass-2026!",
+                                                   "login_view-current_step": "auth"})
+        self.assertEqual(response.status_code, 302)
+
+    def test_admin_login_requires_a_valid_totp_code(self):
+        client = Client()
+        client.get(reverse("login"))
+        response = client.post(reverse("login"), {
+            "login_view-current_step": "auth",
+            "auth-username": "admin",
+            "auth-password": "TestPass-2026!",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "token-otp_token")
+        totp = TOTP(self.admin_otp.bin_key, self.admin_otp.step, self.admin_otp.t0,
+                    self.admin_otp.digits, self.admin_otp.drift)
+        totp.time = timezone.now().timestamp()
+        response = client.post(reverse("login"), {
+            "login_view-current_step": "token",
+            "token-otp_token": str(totp.token()),
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(client.get(reverse("personnel_dashboard")).status_code, 200)
+
+    def test_terminated_employee_cannot_open_personnel_pages_or_photos(self):
+        self.employee.employment_status = "terminated"
+        self.employee.save(update_fields=["employment_status"])
+        self.client.force_login(self.employee_user)
+        self.assertEqual(self.client.get(reverse("personnel_my_attendance")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("personnel_employee_detail", args=[self.employee.id])).status_code, 403)
+        self.assertEqual(self.client.get(reverse("personnel_employee_photo", args=[self.employee.id])).status_code, 403)
+
+    @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
+    def test_repeated_bad_logins_are_throttled(self):
+        client = Client()
+        client.get(reverse("login"))
+        response = None
+        for _ in range(5):
+            response = client.post(reverse("login"), {
+                "auth-username": "target-account", "auth-password": "incorrect-password",
+                "login_view-current_step": "auth",
+            }, REMOTE_ADDR="192.0.2.45")
+        self.assertEqual(response.status_code, 429)
 
     def test_staff_flag_alone_does_not_grant_personnel_access(self):
         staff_user = get_user_model().objects.create_user(

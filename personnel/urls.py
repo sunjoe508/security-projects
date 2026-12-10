@@ -6,6 +6,7 @@ urlpatterns = [
     path("", views.dashboard, name="personnel_dashboard"),
     path("employees/", views.employee_list, name="personnel_employee_list"),
     path("employees/new/", views.employee_create, name="personnel_employee_create"),
+    path("employees/passwords/", views.employee_passwords, name="personnel_employee_passwords"),
     path("employees/<int:employee_id>/", views.employee_detail, name="personnel_employee_detail"),
     path("employees/<int:employee_id>/edit/", views.employee_edit, name="personnel_employee_edit"),
     path("employees/<int:employee_id>/photo/", views.employee_photo, name="personnel_employee_photo"),

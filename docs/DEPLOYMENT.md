@@ -30,11 +30,24 @@ object-storage service before adding instances.
    ```
 
    The command prints a randomly generated initial password once. Store it securely.
-5. Sign in, create individual employee accounts, keep their staff access disabled, and link
+5. Sign in with the administrator password, enroll an authenticator app using the TOTP setup flow, then generate backup tokens from Account Security and save them securely. Personnel routes and Django admin remain blocked until both steps are complete.
+6. Create individual employee accounts, keep their staff access disabled, and link
    each account to an employee profile. No sample or simulated data is inserted.
-6. If a custom domain is used, add it to both `DJANGO_ALLOWED_HOSTS` and
+7. If a custom domain is used, add it to both `DJANGO_ALLOWED_HOSTS` and
    `DJANGO_CSRF_TRUSTED_ORIGINS` in the service environment, then configure its
    DNS and TLS in Render.
+
+### Administrator authenticator recovery
+
+If the administrator has lost both their authenticator and all backup tokens,
+an authorized operator with Render Shell access can reset only that account's OTP
+devices. This invalidates its authenticator and backup tokens; the administrator
+must sign in with their password, enroll TOTP again, and generate a new backup set.
+Run this only after verifying the operator's authorization:
+
+```sh
+python manage.py shell -c "from django.contrib.auth import get_user_model; from django_otp.plugins.otp_static.models import StaticDevice; from django_otp.plugins.otp_totp.models import TOTPDevice; user = get_user_model().objects.get(is_superuser=True); TOTPDevice.objects.filter(user=user).delete(); StaticDevice.objects.filter(user=user).delete()"
+```
 
 The blueprint's host values use `for-sec.onrender.com`. Render automatically
 adds the actual generated hostname to the Django host and CSRF allowlists.
@@ -57,8 +70,8 @@ tools. The application's downloadable full-database backup is SQLite-only.
 
 This deployment setup is a production hosting baseline, not a completed privacy,
 security, or operational approval. Before entering real employee data, the client
-must review the single administrator account, employee account provisioning and offboarding, MFA, password
-recovery, retention and deletion, incident handling, audit access, data residency,
-database and file recovery, and applicable privacy requirements.
+must review administrator recovery, employee account provisioning and offboarding,
+retention and deletion, incident handling, audit access, data residency, database
+and file recovery, and applicable privacy requirements.
 Run Django's deployment checks and the project's existing application tests in
 the release environment before opening access to users.
