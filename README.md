@@ -106,12 +106,20 @@ serving requests.
 
 Install the added image and spreadsheet libraries with `pip install -r requirements.txt`.
 
+## Production configuration
+
+Production settings reject a missing or short `DJANGO_SECRET_KEY` and require
+`DJANGO_ALLOWED_HOSTS`. HTTPS redirects, secure session and CSRF cookies, and
+one-year HSTS are enabled by default when `DJANGO_DEBUG=False`. See
+[the deployment guide](docs/DEPLOYMENT.md) before deploying. This project still
+uses SQLite and has not been prepared for real personnel or identity data.
+
 ## Important limitations
 
 This remains a local development application, not a production HR or identity system. Before using real data, add and test:
+- PostgreSQL support and a deployment-specific migration and backup plan
 - agency-scoped permissions and a proper role model
-- environment-based secrets and production settings
-- CSRF, session, logging, backup and deployment hardening
+- monitoring, rate limits, MFA, and external audit log storage
 - a formal retention policy and privacy/security review
 - an approved biometric provider and lawful integration, if required
 
