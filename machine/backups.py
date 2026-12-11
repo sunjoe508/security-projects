@@ -12,7 +12,7 @@ def _readonly_connection(database_path):
     database_path = str(database_path)
     if database_path.startswith("file:"):
         return sqlite3.connect(database_path + ("&" if "?" in database_path else "?") + "mode=ro", uri=True, timeout=5)
-    uri = Path(database_path).resolve().as_uri() + "?mode=ro&immutable=1"
+    uri = Path(database_path).resolve().as_uri() + "?mode=ro"
     return sqlite3.connect(uri, uri=True, timeout=5)
 
 
